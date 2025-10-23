@@ -596,11 +596,11 @@ class Theme(object):
         if isinstance(obj, tuple):
             v = obj
         elif isinstance(obj, list):
-            v = tuple(obj)
-        else:
             if check_length == 0:
                 raise ValueError('object is not a vector')
             raise ValueError('object is not a vector of length {0}'.format(check_length))
+        else:
+            v = tuple(obj)
         if check_length > 0:
             if len(v) != check_length:
                 raise ValueError('object is not a vector of length {0}'.format(check_length))
