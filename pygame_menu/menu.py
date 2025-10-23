@@ -741,32 +741,6 @@ class Menu(Base):
         self._onbeforeopen = onbeforeopen
         return self
 
-    def set_onupdate(
-            self,
-            onupdate: Optional[Callable[[EventListType, 'Menu'], Any]]
-    ) -> 'Menu':
-        """
-        Set ``onupdate`` callback. Callback is executed before updating the Menu,
-        it receives the event list and the menu reference:
-
-        .. code-block:: python
-
-            onupdate(event_list, Menu)
-
-        .. note::
-
-            This is applied only to the base Menu (not the currently displayed,
-            stored in ``_current`` pointer); for such behaviour apply to
-            :py:meth:`pygame_menu.menu.Menu.get_current` object.
-
-        :param onupdate: Onupdate callback, it can be a function or None
-        :return: Self reference
-        """
-        assert is_callable(onupdate) or onupdate is None, \
-            'onupdate must be a callable (function-type) or None'
-        self._onupdate = onupdate
-        return self
-
     def set_onclose(
             self,
             onclose: Optional[Union['_events.MenuAction', Callable[[], Any], Callable[['Menu'], Any]]]
@@ -909,16 +883,6 @@ class Menu(Base):
         self._onmouseleave = onmouseleave
         return self
 
-    def get_current(self) -> 'Menu':
-        """
-        Get the **current** active Menu. If the user has not opened any submenu the
-        pointer object must be the same as the base. If not, this will return the
-        opened Menu pointer.
-
-        :return: Menu object **(current)**
-        """
-        return self._current
-
     def translate(self, x: NumberType, y: NumberType) -> 'Menu':
         """
         Translate to (+x, +y) according to the default position.
@@ -1041,48 +1005,6 @@ class Menu(Base):
         """
         self._warn_widgetmanager('add_vertical_margin', 'vertical_margin')
         return self.add.vertical_margin(*args, **kwargs)
-
-    def add_generic_widget(self, *args, **kwargs) -> 'Widget':
-        """
-        Use :py:meth:`pygame_menu._widgetmanager.WidgetManager.generic_widget` instead.
-        This method shorthand will be removed in version 4.1.
-        """
-        self._warn_widgetmanager('add_generic_widget', 'generic_widget')
-        return self.add.generic_widget(*args, **kwargs)
-
-    def select_widget(self, widget: Optional[Union['Widget', str]]) -> 'Menu':
-        """
-        Select a widget from the Menu. If ``None`` unselect the current one.
-
-        .. note::
-
-            This is applied only to the base Menu (not the currently displayed,
-            stored in ``_current`` pointer); for such behaviour apply to
-            :py:meth:`pygame_menu.menu.Menu.get_current` object.
-
-        :param widget: Widget to be selected or Widget ID. If ``None`` unselect the current
-        :return: Self reference
-        """
-        if widget is None:
-            for w in self._widgets:
-                w.select(False)
-            self._index = -1
-            return self
-        if isinstance(widget, str):
-            widget = self.get_widget(widget)
-        assert isinstance(widget, Widget)
-        if not widget.is_selectable:
-            raise ValueError('{0} is not selectable'.format(widget.get_class_id()))
-        if not widget.is_visible():  # Considers frame
-            raise ValueError('{0} is not visible'.format(widget.get_class_id()))
-        try:
-            index = self._widgets.index(widget)  # If not exists this raises ValueError
-        except ValueError:
-            raise ValueError('{0} is not in Menu, check if exists on the current '
-                             'with menu.get_current().remove_widget(widget)'
-                             ''.format(widget.get_class_id()))
-        self._select(index, 1, SELECT_WIDGET, False)
-        return self
 
     def remove_widget(self, widget: Union['Widget', str]) -> 'Menu':
         """
@@ -1651,45 +1573,6 @@ class Menu(Base):
                     ''.format(widget_id, widget.get_class_id())
                 )
 
-    def _close(self) -> bool:
-        """
-        Execute close callbacks and disable the Menu, only if ``onclose`` is not
-        None (or :py:mod:`pygame_menu.events.NONE`).
-
-        :return: ``True`` if the Menu has executed the ``onclose`` callback
-        """
-        onclose = self._onclose
-
-        # Apply action
-        if onclose is None or onclose == _events.NONE:
-            return False
-
-        else:
-            # Closing disables the Menu
-            self.disable()
-
-            # If action is an event
-            if _events.is_event(onclose):
-
-                # Sort through events
-                if onclose == _events.BACK:
-                    self.reset(1)
-                elif onclose == _events.CLOSE:
-                    pass
-                elif onclose == _events.EXIT:
-                    self._exit()
-                elif onclose == _events.RESET:
-                    self.full_reset()
-
-            # If action is callable (function)
-            elif is_callable(onclose):
-                try:
-                    onclose(self)
-                except TypeError:
-                    onclose()
-
-        return True
-
     def close(self) -> bool:
         """
         Closes the **current** Menu firing ``onclose`` callback. If ``callback=None``
@@ -1726,21 +1609,6 @@ class Menu(Base):
                 else:
                     break
         return depth
-
-    def disable(self) -> 'Menu':
-        """
-        Disables the Menu *(doesn't check events and draw on the surface)*.
-
-        .. note::
-
-            This method does not fires ``onclose`` callback. Use ``Menu.close()``
-            instead.
-
-        :return: Self reference
-        """
-        check_widget_mouseleave(force=True)
-        self._top._enabled = False
-        return self
 
     def set_relative_position(self, position_x: NumberType, position_y: NumberType) -> 'Menu':
         """
@@ -1822,26 +1690,6 @@ class Menu(Base):
         """
         return self._scrollarea.get_scrollbar_thickness(ORIENTATION_HORIZONTAL), \
                self._scrollarea.get_scrollbar_thickness(ORIENTATION_VERTICAL)
-
-    def get_width(self, inner: bool = False, widget: bool = False) -> int:
-        """
-        Get the Menu width.
-
-        .. note::
-
-            This is applied only to the base Menu (not the currently displayed,
-            stored in ``_current`` pointer); for such behaviour apply to
-            :py:meth:`pygame_menu.menu.Menu.get_current` object.
-
-        :param inner: If ``True`` returns the available width (menu width minus scroll if visible)
-        :param widget: If ``True`` returns the total width used by the widgets
-        :return: Width in px
-        """
-        if widget:
-            return int(self._widget_max_position[0] - self._widget_min_position[0])
-        if not inner:
-            return int(self._width)
-        return int(self._width - self._get_scrollbar_thickness()[1])
 
     def get_height(self, inner: bool = False, widget: bool = False) -> int:
         """
@@ -2814,40 +2662,6 @@ class Menu(Base):
         assert isinstance(recursive, bool)
         return self._get_input_data(recursive, depth=0)
 
-    def _get_input_data(self, recursive: bool, depth: int) -> Dict[str, Any]:
-        """
-        Return input data from a Menu. The results are given as a dict object.
-        The keys are the ID of each element.
-
-        With ``recursive=True``: it collect also data inside the all sub-menus.
-
-        :param recursive: Look in Menu and sub-menus
-        :param depth: Depth of the input data
-        :return: Input dict e.g.: ``{'id1': value, 'id2': value, ...}``
-        """
-        data = {}
-        for widget in self._widgets:
-            try:
-                data[widget.get_id()] = widget.get_value()
-            except ValueError:  # Widget does not return data
-                pass
-        if recursive:
-            depth += 1
-            for menu in self._submenus:
-                data_submenu = menu._get_input_data(recursive=recursive, depth=depth)
-
-                # Check if there is a collision between keys
-                data_keys = data.keys()
-                sub_data_keys = data_submenu.keys()
-                for key in sub_data_keys:
-                    if key in data_keys:
-                        raise ValueError('collision between widget data ID="{0}" at depth={1}'
-                                         ''.format(key, depth))
-
-                # Update data
-                data.update(data_submenu)
-        return data
-
     def get_rect(self) -> 'pygame.Rect':
         """
         Return the :py:class:`pygame.Rect` object of the Menu.
@@ -2923,23 +2737,6 @@ class Menu(Base):
         else:
             assert_vector(offset, 2)
         self._menubar.set_title(title, offsetx=offset[0], offsety=offset[1])
-        return self
-
-    def full_reset(self) -> 'Menu':
-        """
-        Reset the Menu back to the first opened Menu.
-
-        .. note::
-
-            This is applied only to the base Menu (not the currently displayed,
-            stored in ``_current`` pointer); for such behaviour apply to
-            :py:meth:`pygame_menu.menu.Menu.get_current` object.
-
-        :return: Self reference
-        """
-        depth = self._get_depth()
-        if depth > 0:
-            self.reset(depth)
         return self
 
     def clear(self, reset: bool = True) -> 'Menu':
@@ -3369,20 +3166,6 @@ class Menu(Base):
         :return: Menu theme
         """
         return self._theme
-
-    def get_clock(self) -> 'pygame.time.Clock':
-        """
-        Return the pygame Menu timer.
-
-        .. note::
-
-            This is applied only to the base Menu (not the currently displayed,
-            stored in ``_current`` pointer); for such behaviour apply to
-            :py:meth:`pygame_menu.menu.Menu.get_current` object.
-
-        :return: Pygame clock object
-        """
-        return self._clock
 
     def get_index(self) -> int:
         """
