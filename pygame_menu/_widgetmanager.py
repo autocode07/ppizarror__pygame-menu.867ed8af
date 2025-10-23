@@ -2180,19 +2180,6 @@ class WidgetManager(Base):
         :return: Widget object
         :rtype: :py:class:`pygame_menu.widgets.Frame`
         """
-        # Remove invalid keys from kwargs
-        for key in list(kwargs.keys()):
-            if key not in ('align', 'background_color', 'background_inflate',
-                           'border_color', 'border_inflate', 'border_width',
-                           'cursor', 'margin', 'padding', 'max_height', 'max_width',
-                           'scrollbar_color', 'scrollbar_cursor',
-                           'scrollbar_shadow_color', 'scrollbar_shadow_offset',
-                           'scrollbar_shadow_position', 'scrollbar_shadow',
-                           'scrollbar_slider_color', 'scrollbar_slider_pad',
-                           'scrollbar_thick', 'scrollbars', 'scrollarea_color',
-                           'border_position', 'scrollbar_slider_hover_color',
-                           'tab_size'):
-                kwargs.pop(key, None)
 
         attributes = self._filter_widget_attributes(kwargs)
         pad = parse_padding(attributes['padding'])  # top, right, bottom, left
