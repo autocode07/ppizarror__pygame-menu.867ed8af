@@ -2434,11 +2434,7 @@ class WidgetManager(Base):
         """
         return self._frame(width, height, ORIENTATION_VERTICAL, frame_id, **kwargs)
 
-    def table(
-            self,
-            table_id: str = '',
-            **kwargs
-    ) -> 'pygame_menu.widgets.Table':
+    def table(self, table_id: str='', **kwargs) ->'pygame_menu.widgets.Table':
         """
         Adds a Table to the Menu. A table is a frame which can pack widgets in a
         structured way.
@@ -2482,6 +2478,18 @@ class WidgetManager(Base):
         :return: Widget object
         :rtype: :py:class:`pygame_menu.widgets.Table`
         """
+        # Remove invalid keys from kwargs
+        for key in list(kwargs.keys()):
+            if key not in ('align', 'background_color', 'background_inflate',
+                           'border_color', 'border_inflate', 'border_width',
+                           'cursor', 'font_background_color', 'font_color',
+                           'font_name', 'font_shadow_color', 'font_shadow_offset',
+                           'font_shadow_position', 'font_shadow', 'font_size',
+                           'margin', 'max_height', 'max_width', 'padding',
+                           'border_position', 'tab_size'):
+                kwargs.pop(key, None)
+
+        # Filter widget attributes to avoid passing them to the callbacks
         attributes = self._filter_widget_attributes(kwargs)
 
         widget = pygame_menu.widgets.Table(
